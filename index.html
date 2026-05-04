@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TPA チュートリアル 余裕の使い方</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f2ec;--surface:#fff;--surface2:#ede9e0;--surface3:#e4e0d6;
+  --border:#d4cfc4;--border2:#c8c2b4;
+  --text:#1e1c18;--text-dim:#7a7268;--text-muted:#b0aa9e;
+  --accent:#3d7050;--accent-light:#e4ede7;
+  --warn:#b85a30;--warn-light:#f5ebe4;
+  --gold:#8a6418;--gold-light:#f5f0e0;
+  --blue:#2a508a;--blue-light:#e4eaf5;
+  --red:#8a2a2a;--red-light:#f5e4e4;
+  --radius:4px;--shadow:0 2px 10px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-weight:300;font-size:14px;line-height:1.7;min-height:100vh}
+
+.top-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow)}
+.top-title{font-family:'Noto Serif JP',serif;font-size:13px;font-weight:600;letter-spacing:.06em}
+.top-sub{font-size:10px;letter-spacing:.15em;color:var(--text-dim);text-transform:uppercase;margin-top:2px}
+.step-dots{display:flex;gap:6px}
+.step-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);transition:all .35s}
+.step-dot.active{background:var(--gold);box-shadow:0 0 6px rgba(138,100,24,.4)}
+.step-dot.done{background:var(--accent)}
+
+.main{max-width:680px;margin:0 auto;padding:36px 20px 100px}
+.screen{display:none}
+.screen.active{display:block;animation:fadeUp .45s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.phase-tag{display:inline-block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;padding:3px 8px;border-radius:2px;margin-bottom:10px;font-weight:500}
+.pt-a{background:var(--accent-light);color:var(--accent);border:1px solid var(--accent)}
+.pt-b{background:var(--blue-light);color:var(--blue);border:1px solid var(--blue)}
+.pt-both{background:var(--gold-light);color:var(--gold);border:1px solid var(--gold)}
+
+.screen-title{font-family:'Noto Serif JP',serif;font-weight:600;font-size:20px;line-height:1.6;margin-bottom:8px}
+.screen-guide{font-size:13px;color:var(--text-dim);line-height:1.85;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+strong{font-weight:500}
+.hl-a{color:var(--accent);font-weight:500}
+.hl-b{color:var(--blue);font-weight:500}
+.hl-gold{color:var(--gold);font-weight:500}
+.hl-red{color:var(--red);font-weight:500}
+
+.instr{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:16px;font-size:13px;line-height:1.85;box-shadow:var(--shadow)}
+.instr.gold{border-left:3px solid var(--gold);background:var(--gold-light)}
+.instr.accent{border-left:3px solid var(--accent);background:var(--accent-light)}
+.instr.blue{border-left:3px solid var(--blue);background:var(--blue-light)}
+.instr.red{border-left:3px solid var(--red);background:var(--red-light)}
+.il-gold{color:var(--gold)}.il-accent{color:var(--accent)}.il-blue{color:var(--blue)}.il-red{color:var(--red)}
+.instr-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:6px;font-weight:500}
+
+/* ── GANTT ── */
+.gantt-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow)}
+.gantt-hdr-row{display:grid;grid-template-columns:100px repeat(14,1fr);border-bottom:1px solid var(--border);background:var(--surface2)}
+.ghdr-lbl{padding:6px 8px;font-size:9px;color:var(--text-muted);border-right:1px solid var(--border);display:flex;align-items:center}
+.ghdr-d{padding:5px 0;font-size:9px;text-align:center;color:var(--text-dim);border-right:1px solid var(--border);letter-spacing:.02em}
+.ghdr-d:last-child{border-right:none}
+.ghdr-d.w2{color:var(--text-muted)}
+
+.gantt-proj-row{display:grid;grid-template-columns:100px repeat(14,1fr);border-bottom:1px solid var(--border);min-height:44px}
+.gantt-proj-row:last-child{border-bottom:none}
+.gpr-name{padding:6px 8px;font-size:11px;color:var(--text-dim);border-right:1px solid var(--border);background:var(--surface2);display:flex;flex-direction:column;justify-content:center;line-height:1.4;gap:2px}
+.gpr-name .pname{font-weight:500;color:var(--text)}
+.gpr-name .psub{font-size:9px;color:var(--text-muted)}
+
+.gcell{border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:500;letter-spacing:.02em;transition:all .5s ease;padding:3px 1px;min-height:44px}
+.gcell:last-child{border-right:none}
+
+/* Cell state colors */
+.gcell.empty{background:var(--surface3);color:transparent}
+.gcell.a1{background:#6a9a7a;color:#fff}
+.gcell.a2{background:#5a8870;color:#fff}
+.gcell.a3{background:#497860;color:#fff}
+.gcell.a4{background:#386850;color:#fff}
+.gcell.b1{background:#7a90b8;color:#fff}
+.gcell.b2{background:#6a80a8;color:#fff}
+.gcell.b3{background:#5a7098;color:#fff}
+.gcell.b4{background:#4a6088;color:#fff}
+.gcell.b5{background:#3a5078;color:#fff}
+.gcell.dl{background:var(--red-light);border-right:1px solid var(--red)!important;color:var(--red);font-size:9px;font-weight:500;animation:dlp 1.5s infinite}
+@keyframes dlp{0%,100%{opacity:1}50%{opacity:.6}}
+.gcell.slack{background:var(--gold-light);border:1px solid var(--gold)!important;color:var(--gold);font-size:9px;animation:slk 1.5s infinite}
+@keyframes slk{0%,100%{box-shadow:inset 0 0 0 0 rgba(138,100,24,.2)}50%{box-shadow:inset 0 0 8px 0 rgba(138,100,24,.35)}}
+.gcell.transferred{background:#c8e8d8;border:1px dashed var(--accent)!important;color:var(--accent);font-size:9px}
+.gcell.buffer{background:var(--accent-light);border:1px solid var(--accent)!important;color:var(--accent);font-size:9px;animation:buf 1.5s infinite}
+@keyframes buf{0%,100%{box-shadow:inset 0 0 0 0 rgba(61,112,80,.15)}50%{box-shadow:inset 0 0 8px 0 rgba(61,112,80,.35)}}
+
+/* Project B deadline cell special */
+.gcell.dl-tight{background:var(--red);color:#fff;font-size:9px;animation:dlp 1.5s infinite}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:16px;font-size:11px}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:12px;height:12px;border-radius:2px;flex-shrink:0}
+
+/* Transition indicator */
+.transfer-arrow{text-align:center;padding:8px;color:var(--gold);font-size:14px;letter-spacing:.08em;font-weight:500}
+
+/* Status badge */
+.status-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:4px 10px;border-radius:20px;font-weight:500;margin-bottom:12px}
+.sb-warn{background:var(--red-light);color:var(--red);border:1px solid #d4a0a0}
+.sb-ok{background:var(--accent-light);color:var(--accent);border:1px solid #9dbfa8}
+.sb-gold{background:var(--gold-light);color:var(--gold);border:1px solid #c8a86a}
+
+/* Btn */
+.btn{width:100%;padding:15px;border-radius:var(--radius);font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;letter-spacing:.04em;border:none}
+.btn-p{background:var(--text);color:var(--bg)}
+.btn-p:hover{opacity:.85;transform:translateY(-1px)}
+.btn-p:disabled{opacity:.25;cursor:not-allowed;transform:none}
+.btn-a{background:var(--accent);color:#fff}
+.btn-a:hover{opacity:.85;transform:translateY(-1px)}
+.btn-b{background:var(--blue);color:#fff}
+.btn-b:hover{opacity:.85;transform:translateY(-1px)}
+.btn-g{background:transparent;color:var(--text-dim);border:1px solid var(--border)}
+.btn-g:hover{border-color:var(--text-dim);color:var(--text)}
+.btn-row{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+
+.ins-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;font-size:13px;line-height:1.85;opacity:0;transform:translateY(8px);transition:all .5s;box-shadow:var(--shadow)}
+.ins-block.show{opacity:1;transform:translateY(0)}
+.ins-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px}
+.final-line{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;text-align:center;font-family:'Noto Serif JP',serif;font-weight:600;font-size:16px;line-height:1.75;margin:24px 0;box-shadow:var(--shadow)}
+.finish-badge{width:52px;height:52px;border-radius:50%;background:var(--accent-light);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:20px}
+hr{border:none;border-top:1px solid var(--border);margin:24px 0}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <div class="top-title">TPA チュートリアル</div>
+    <div class="top-sub">余裕の使い方</div>
+  </div>
+  <div class="step-dots">
+    <div class="step-dot active" id="dot-0"></div>
+    <div class="step-dot" id="dot-1"></div>
+    <div class="step-dot" id="dot-2"></div>
+    <div class="step-dot" id="dot-3"></div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ====== INTRO ====== -->
+<div class="screen active" id="sc-intro">
+  <div class="phase-tag pt-both">余裕の使い方</div>
+  <div class="screen-title">余裕は<br>そのまま置かない。</div>
+  <div class="screen-guide">
+    2つのプロジェクトが並行しています。<br>
+    Aには少し余裕があります。Bはギリギリです。<br><br>
+    余裕の使い方を体験します。
+  </div>
+
+  <div class="instr gold">
+    <div class="instr-label il-gold">2つのプロジェクト</div>
+    <strong class="hl-a">A：月次報告書</strong>　締切まで余裕あり<br>
+    <strong class="hl-b">B：新規事業提案書</strong>　締切ギリギリ（〆切当日まで使い切り）
+  </div>
+
+  <div id="gantt-intro" class="gantt-wrap"></div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#6a9a7a"></div><span>A: 調査</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#5a8870"></div><span>A: 分析</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#497860"></div><span>A: 執筆</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#386850"></div><span>A: 確認</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7a90b8"></div><span>B: 調査</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#5a7098"></div><span>B: 作成</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3a5078"></div><span>B: 提出</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red-light);border:1px solid var(--red)"></div><span>〆切</span></div>
+  </div>
+
+  <button class="btn btn-p" onclick="go('sc-s1')">体験をはじめる →</button>
+</div>
+
+<!-- ====== STEP 1: 前倒し ====== -->
+<div class="screen" id="sc-s1">
+  <div class="phase-tag pt-a">STEP 1 ／ 前倒し</div>
+  <div class="screen-title">Aを前倒しして<br>余裕を作ります。</div>
+  <div class="screen-guide">
+    プロジェクトAの各タスクを効率よく進め、<br>
+    締切より2日早く完了させます。
+  </div>
+
+  <div class="instr gold">
+    <div class="instr-label il-gold">現在のAの状態</div>
+    ①調査（3日）→ ②分析（3日）→ ③執筆（2日）→ ④確認（1日）<br>
+    このまま進めると<strong>締切当日に完了</strong>します。
+  </div>
+
+  <div id="gantt-s1" class="gantt-wrap"></div>
+
+  <div id="s1-btn-area">
+    <button class="btn btn-a" id="btn-mae" onclick="executeA()">前倒し実行 →</button>
+  </div>
+
+  <div id="s1-result" style="display:none">
+    <div class="status-badge sb-gold"><span>★</span><span>2日の余裕が生まれました</span></div>
+    <div class="instr accent">
+      <div class="instr-label il-accent">変化したこと</div>
+      Aが<strong class="hl-a">2日早く完了</strong>しました。<br>
+      締切前に<strong class="hl-gold">2日分の余裕</strong>（★）が出現しています。<br><br>
+      この余裕を「何もしない」ことに使いますか？<br>
+      それとも、Bに使いますか？
+    </div>
+    <button class="btn btn-p" onclick="go('sc-s2')">次へ：Bの先取りへ →</button>
+  </div>
+</div>
+
+<!-- ====== STEP 2: 先取り ====== -->
+<div class="screen" id="sc-s2">
+  <div class="phase-tag pt-b">STEP 2 ／ 先取り</div>
+  <div class="screen-title">余裕をBの<br>先取りに使います。</div>
+  <div class="screen-guide">
+    Aで生まれた余裕（★）を、Bの作業に前倒しで投入します。<br>
+    Bの締切前に余裕が生まれるかを確認します。
+  </div>
+
+  <div class="instr blue">
+    <div class="instr-label il-blue">Bの現在の状態</div>
+    ③作成（3日）が最も重く、後続の④⑤を圧迫しています。<br>
+    Aの余裕2日分をここに投入します。
+  </div>
+
+  <div id="gantt-s2" class="gantt-wrap"></div>
+
+  <div class="transfer-arrow" id="transfer-hint">↓ Aの余裕（★）をBの③作成に投入</div>
+
+  <div id="s2-btn-area">
+    <button class="btn btn-b" id="btn-saki" onclick="executeB()">先取り実行 →</button>
+  </div>
+
+  <div id="s2-result" style="display:none">
+    <div class="status-badge sb-ok"><span>✓</span><span>Bの締切前に余裕が生まれました</span></div>
+    <div id="gantt-s2-after" class="gantt-wrap"></div>
+    <div class="instr accent">
+      <div class="instr-label il-accent">変化したこと</div>
+      Aの余裕2日をBの③作成に投入した結果、<br>
+      ③が2日で完了 → ④⑤が前倒し →<strong class="hl-accent"> 〆切前日に余裕が1日</strong>生まれました。<br><br>
+      <strong>Aの余裕が、Bの安定に変換されました。</strong>
+    </div>
+    <button class="btn btn-p" onclick="go('sc-finish')">完了 →</button>
+  </div>
+</div>
+
+<!-- ====== FINISH ====== -->
+<div class="screen" id="sc-finish">
+  <div class="finish-badge">✓</div>
+  <div class="screen-title">余裕の使い方が<br>見えました。</div>
+  <hr>
+
+  <div id="gantt-finish" class="gantt-wrap"></div>
+
+  <div class="ins-block show">
+    <div class="ins-label">起きたこと</div>
+    Aを前倒し → 余裕2日<br>
+    余裕2日をBの③作成に投入 → Bの締切前に余裕1日<br>
+    <strong>投入効率：2日 → 1日のバッファ（50%変換）</strong>
+  </div>
+
+  <div class="ins-block show" style="transition-delay:.2s">
+    <div class="ins-label">余裕はなぜ消えやすいか</div>
+    余裕を「見える化」しないと、自然と別の仕事で埋まります。<br>
+    TPAは余裕を<strong>カレンダー上の空白として可視化</strong>します。<br>
+    見えている余裕だけが、意図的に使えます。
+  </div>
+
+  <div class="ins-block show" style="transition-delay:.4s">
+    <div class="ins-label">U7・U8との接続</div>
+    分岐が削減される → 余裕が可視化される（U7：余白露出圧力）<br>
+    余裕を新しいタスクではなく<strong>構造安定化に使う</strong>（U8：再投資強制圧力）<br>
+    Bの先取りは、AのU7で生まれた余裕をBのU8として再投資した体験です。
+  </div>
+
+  <div class="final-line">
+    余裕は「何もしない」ためではない。<br>
+    先を見て、使うためにある。
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-p" onclick="restart()">もう一度</button>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ── STATE DATA ──
+const DAY_LABELS = ['月','火','水','木','金','月','火','水','木','金','月','火','水','木'];
+const WEEKEND = [5,6,12,13]; // lighter bg for these
+
+// Cell state arrays (14 days, index 0-13)
+const STATE = {
+  initial: {
+    a: ['a1','a1','a1','a2','a2','a2','a3','a3','a4','dl','','','',''],
+    b: ['','','','b1','b1','b2','b2','b3','b3','b3','b4','b4','b5','dl']
+  },
+  afterA: {
+    a: ['a1','a1','a2','a2','a3','a3','a4','slack','slack','dl','','','',''],
+    b: ['','','','b1','b1','b2','b2','b3','b3','b3','b4','b4','b5','dl']
+  },
+  afterB: {
+    a: ['a1','a1','a2','a2','a3','a3','a4','transferred','transferred','dl','','','',''],
+    b: ['','','','b1','b1','b2','b2','b3','b3','b4','b4','b5','buffer','dl']
+  }
+};
+
+// Labels shown in FIRST cell of each consecutive run
+const LABEL = {
+  a1:'①調査', a2:'②分析', a3:'③執筆', a4:'④確認',
+  b1:'①調査', b2:'②立案', b3:'③作成', b4:'④レビュー', b5:'⑤提出',
+  slack:'★余裕', transferred:'→B', buffer:'★余裕', dl:'〆切', '':''
+};
+
+function var_(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+// ── BUILD GANTT ──
+function buildGantt(containerId, stateKey, opts){
+  const wrap = document.getElementById(containerId);
+  if(!wrap)return;
+  const sa = STATE[stateKey].a;
+  const sb = STATE[stateKey].b;
+  wrap.innerHTML = buildGanttHTML(sa, sb, opts);
+}
+
+function buildGanttHTML(sa, sb, opts={}){
+  let html = '';
+  // Header
+  html += '<div class="gantt-hdr-row">';
+  html += '<div class="ghdr-lbl">日付</div>';
+  DAY_LABELS.forEach((d,i)=>{
+    const isW = WEEKEND.includes(i);
+    html += `<div class="ghdr-d${isW?' w2':''}">${d}</div>`;
+  });
+  html += '</div>';
+  // Row A
+  html += buildProjRow('月次報告書', 'A', sa, opts.highlightA||[]);
+  // Row B
+  html += buildProjRow('提案書', 'B', sb, opts.highlightB||[]);
+  return html;
+}
+
+function buildProjRow(name, proj, cells, highlights){
+  let html = `<div class="gantt-proj-row">`;
+  html += `<div class="gpr-name"><span class="pname">${name}</span><span class="psub">プロジェクト ${proj}</span></div>`;
+  let prev = null;
+  cells.forEach((s,i)=>{
+    const cls = s || 'empty';
+    const lbl = (s && s !== prev && LABEL[s]) ? LABEL[s] : '';
+    const hl = highlights.includes(i) ? ' style="outline:2px solid orange"' : '';
+    html += `<div class="gcell ${cls}"${hl}>${lbl}</div>`;
+    prev = s || prev;
+    if(!s) prev = null;
+  });
+  html += '</div>';
+  return html;
+}
+
+// ── NAVIGATION ──
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  const m={'sc-intro':0,'sc-s1':0,'sc-s2':1,'sc-finish':2};
+  const a=m[id]??0;
+  for(let i=0;i<4;i++){
+    const d=document.getElementById('dot-'+i);
+    if(!d)return;
+    d.className='step-dot';
+    if(i<a)d.classList.add('done');
+    else if(i===a)d.classList.add('active');
+  }
+  // Build gantts for each screen
+  if(id==='sc-intro') buildGantt('gantt-intro','initial');
+  if(id==='sc-s1')    buildGantt('gantt-s1','initial');
+  if(id==='sc-s2')    buildGantt('gantt-s2','afterA');
+  if(id==='sc-finish'){
+    buildGantt('gantt-finish','afterB');
+    setTimeout(()=>{
+      document.querySelectorAll('.ins-block').forEach((el,i)=>{
+        setTimeout(()=>el.classList.add('show'),i*300);
+      });
+    },200);
+  }
+}
+
+function restart(){location.reload()}
+
+// ── STEP 1: 前倒し ──
+let aExecuted = false;
+function executeA(){
+  if(aExecuted) return;
+  aExecuted = true;
+  document.getElementById('btn-mae').disabled = true;
+  // Animate: rebuild gantt with afterA state
+  setTimeout(()=>{
+    buildGantt('gantt-s1','afterA');
+    setTimeout(()=>{
+      document.getElementById('s1-result').style.display = 'block';
+    }, 600);
+  }, 300);
+}
+
+// ── STEP 2: 先取り ──
+let bExecuted = false;
+function executeB(){
+  if(bExecuted) return;
+  bExecuted = true;
+  document.getElementById('btn-saki').disabled = true;
+  document.getElementById('transfer-hint').style.display = 'none';
+  // Update s2 gantt to afterB state
+  setTimeout(()=>{
+    buildGantt('gantt-s2','afterB');
+    setTimeout(()=>{
+      buildGantt('gantt-s2-after','afterB');
+      document.getElementById('s2-result').style.display = 'block';
+    }, 700);
+  }, 300);
+}
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', ()=>{
+  buildGantt('gantt-intro','initial');
+});
+</script>
+</body>
+</html>
